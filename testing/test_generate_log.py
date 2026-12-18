@@ -1,9 +1,11 @@
 # testing/test_generate_log.py
 
 import os
+import sys
 import pytest
 from datetime import datetime
-from lib.generate_log import generate_log
+from types import SimpleNamespace
+from lib.generate_log import fetch_data, generate_log
 
 @pytest.fixture
 def log_data():
@@ -43,3 +45,18 @@ def test_empty_log_list_creates_empty_file():
         content = file.read()
     assert content == ""
     os.remove(filename)
+
+def test_fetch_data_returns_json_for_successful_response(monkeypatch):
+    expected = {"title": "Example post"}
+    response = SimpleNamespace(status_code=200, json=lambda: expected)
+    requests = SimpleNamespace(get=lambda *args, **kwargs: response)
+    monkeypatch.setitem(sys.modules, "requests", requests)
+
+    assert fetch_data() == expected
+
+def test_fetch_data_returns_empty_dict_for_unsuccessful_response(monkeypatch):
+    response = SimpleNamespace(status_code=503)
+    requests = SimpleNamespace(get=lambda *args, **kwargs: response)
+    monkeypatch.setitem(sys.modules, "requests", requests)
+
+    assert fetch_data() == {}
